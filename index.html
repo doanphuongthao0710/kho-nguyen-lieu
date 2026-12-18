@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kho nguyên liệu</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light;--bg:#eef2ee;--card:#fff;--ink:#17281f;--mut:#5b6e63;--line:#d3ded6;--ac:#1f6b47;--on:#fff;--bad:#b3362b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#101813;--card:#18231d;--ink:#e6efe9;--mut:#9bb0a3;--line:#2c3d33;--ac:#6fce9c;--on:#0d1a13;--bad:#ff8a7e}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#101813;--card:#18231d;--ink:#e6efe9;--mut:#9bb0a3;--line:#2c3d33;--ac:#6fce9c;--on:#0d1a13;--bad:#ff8a7e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Be Vietnam Pro',system-ui,sans-serif}
+main{max-width:1080px;margin:auto;padding:24px 16px}
+h1{margin:0 0 4px;font-size:28px}h2{margin:0 0 10px;font-size:17px}
+p{margin:0;color:var(--mut)}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:16px}
+form{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+label{flex:1 1 140px;font-size:13px;color:var(--mut)}
+input,select{display:block;width:100%;margin-top:4px;padding:8px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px}
+button{font:inherit;font-weight:500;padding:8px 16px;border:0;border-radius:8px;background:var(--ac);color:var(--on);cursor:pointer}
+button.x{background:none;color:var(--bad);padding:2px 6px;font-size:13px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:760px;margin-top:10px}
+th,td{padding:9px 8px;text-align:right;border-bottom:1px solid var(--line);vertical-align:top;font-variant-numeric:tabular-nums}
+th{font-size:13px;color:var(--mut);font-weight:500}
+th:first-child,td:first-child{text-align:left}
+.bar{height:5px;background:var(--line);border-radius:3px;margin-top:4px;min-width:90px}
+.bar i{display:block;height:100%;background:var(--ac);border-radius:3px}
+.out{color:var(--bad)}
+summary{cursor:pointer;white-space:nowrap}
+#msg{color:var(--bad);min-height:1.5em;margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+<h1>Kho nguyên liệu</h1>
+<p id="sum">Đang tải dữ liệu…</p>
+<button id="xl" type="button" hidden style="margin-top:10px">Xuất file Excel</button>
+<div id="msg" role="status"></div>
+
+<section>
+<h2>Nhập kho</h2>
+<form id="fin">
+<label>Tên nguyên liệu<input name="name" required maxlength="80"></label>
+<label>Số lượng nhập (g)<input name="qty" type="number" min="0.1" step="any" required></label>
+<label>Giá tiền cả lô (₫)<input name="price" type="number" min="0" step="any" required></label>
+<label>Ngày nhập<input name="date" type="date" required></label>
+<button>Thêm vào kho</button>
+</form>
+</section>
+
+<section>
+<h2>Xuất kho</h2>
+<form id="fout">
+<label>Lô nguyên liệu<select name="ing" required></select></label>
+<label>Ngày nhập kho<select name="id" required></select></label>
+<label>Số lượng xuất (g)<input name="qty" type="number" min="0.1" step="any" required></label>
+<label>Ngày xuất<input name="date" type="date" required></label>
+<button>Ghi xuất kho</button>
+</form>
+</section>
+
+<section>
+<label>Tìm nguyên liệu<input id="q" type="search"></label>
+<div class="scroll"><table>
+<thead><tr><th>Nguyên liệu</th><th>Nhập (g)</th><th>Giá tiền</th><th>Ngày nhập</th><th>Xuất (g)</th><th>Ngày xuất</th><th>Còn lại (g)</th><th>Tiền hàng còn lại</th><th></th></tr></thead>
+<tbody id="rows"></tbody>
+</table></div>
+</section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const $=s=>document.querySelector(s), fin=$('#fin'), fout=$('#fout');
+const num=n=>n.toLocaleString('vi-VN',{maximumFractionDigits:2});
+const day=d=>d?d.split('-').reverse().join('/'):'—';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const used=l=>Math.round((l.outs||[]).reduce((a,o)=>a+Number(o.qty),0)*100)/100;
+const left=l=>Math.round((l.qty-used(l))*100)/100;
+const val=l=>Math.round(Number(l.price)*left(l)/Number(l.qty));
+const now=new Date(), today=new Date(now-now.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+fin.date.value=fout.date.value=today;
+const say=t=>$('#msg').textContent=t||'';
+const KEY='kho-nguyen-lieu';
+let lots=[];
+try{lots=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){say('Không đọc được dữ liệu đã lưu trên trình duyệt.')}
+
+function fillOut(){
+  const f=fout.elements, ing=f.ing.value, keep=f.id.value, key=l=>l.name.trim().toLowerCase();
+  const avail=lots.filter(l=>left(l)>0).sort((a,b)=>a.date.localeCompare(b.date));
+  const names=[...new Map(avail.map(l=>[key(l),l.name])).entries()];
+  f.ing.innerHTML='<option value="">Chọn nguyên liệu…</option>'+names.map(([k,n])=>`<option value="${esc(k)}">${esc(n)}</option>`).join('');
+  f.ing.value=ing;
+  const mine=avail.filter(l=>key(l)===f.ing.value);
+  f.id.innerHTML=f.ing.value?mine.map(l=>`<option value="${esc(l.id)}">${day(l.date)}, còn ${num(left(l))} g</option>`).join(''):'<option value="">Chọn nguyên liệu trước…</option>';
+  if(mine.some(l=>l.id===keep))f.id.value=keep;
+}
+fout.elements.ing.onchange=fillOut;
+
+function render(){
+  const q=$('#q').value.trim().toLowerCase();
+  const sorted=[...lots].sort((a,b)=>b.date.localeCompare(a.date));
+  $('#sum').textContent=`${lots.length} lô, còn lại ${num(lots.reduce((a,l)=>a+left(l),0))} g, tổng tiền nhập ${num(lots.reduce((a,l)=>a+Number(l.price),0))} ₫, tiền hàng còn lại ${num(lots.reduce((a,l)=>a+val(l),0))} ₫`;
+  fillOut();
+  const open=new Set([...document.querySelectorAll('details[open]')].map(d=>d.dataset.id));
+  $('#rows').innerHTML=sorted.filter(l=>l.name.toLowerCase().includes(q)).map(l=>{
+    const outs=l.outs||[], r=left(l), id=esc(l.id);
+    const last=outs.map(o=>o.date).sort().pop();
+    const hist=outs.length?`<details data-id="${id}"${open.has(l.id)?' open':''}><summary>${day(last)}</summary>${outs.map((o,i)=>`<div>${day(o.date)}: ${num(Number(o.qty))} g <button class="x" data-out="${i}" data-id="${id}" aria-label="Xóa lần xuất">✕</button></div>`).join('')}</details>`:'—';
+    return `<tr><td>${esc(l.name)}</td><td>${num(Number(l.qty))}</td><td>${num(Number(l.price))} ₫</td><td>${day(l.date)}</td><td>${num(used(l))}</td><td>${hist}</td><td class="${r<=0?'out':''}">${r<=0?'Hết hàng':num(r)}<div class="bar"><i style="width:${Math.max(0,Math.min(100,r/l.qty*100))}%"></i></div></td><td>${num(val(l))} ₫</td><td><button class="x" data-del="${id}">Xóa</button></td></tr>`;
+  }).join('')||`<tr><td colspan="9">${lots.length?'Không tìm thấy nguyên liệu này.':'Kho đang trống. Hãy nhập lô đầu tiên ở trên.'}</td></tr>`;
+}
+
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(lots));say('');return true}
+  catch(e){say('Không lưu được dữ liệu. Trình duyệt có thể đang chặn lưu trữ.');return false}
+}
+function write(local){local();render();return save()}
+const setOuts=(l,outs)=>write(()=>l.outs=outs);
+
+fin.onsubmit=async e=>{
+  e.preventDefault();
+  const d={name:fin.elements['name'].value.trim(),qty:+fin.qty.value,price:+fin.price.value,date:fin.date.value,outs:[]};
+  if(!d.name)return say('Hãy nhập tên nguyên liệu.');
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  if(write(()=>lots.push({id,...d}))){fin.reset();fin.date.value=today}
+};
+fout.onsubmit=async e=>{
+  e.preventDefault();
+  const l=lots.find(x=>x.id===fout.elements.id.value), qty=+fout.qty.value, date=fout.date.value;
+  if(!l)return say('Hãy chọn nguyên liệu và ngày nhập kho của lô cần xuất.');
+  if(qty>left(l))return say(`Lô này chỉ còn ${num(left(l))} g.`);
+  if(date<l.date)return say('Ngày xuất không thể trước ngày nhập.');
+  if(setOuts(l,[...(l.outs||[]),{qty,date}])){fout.qty.value=''}
+};
+$('#rows').onclick=e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Bấm lần nữa để xóa';setTimeout(()=>{if(b.isConnected)render()},3000);return}
+  const l=lots.find(x=>x.id===(b.dataset.del||b.dataset.id)); if(!l)return;
+  if(b.dataset.del) write(()=>lots=lots.filter(x=>x!==l));
+  else setOuts(l,l.outs.filter((_,i)=>i!==+b.dataset.out));
+};
+$('#q').oninput=render;
+
+function workbook(){
+  const wb=XLSX.utils.book_new(), by=new Map();
+  const add=(title,rows)=>{const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=rows[0].map((_,i)=>({wch:i?18:28}));XLSX.utils.book_append_sheet(wb,ws,title)};
+  const sorted=[...lots].sort((a,b)=>a.date.localeCompare(b.date));
+  for(const l of sorted){
+    const k=l.name.trim().toLowerCase(), t=by.get(k)||[l.name,0,0,0,0,0];
+    t[1]+=Number(l.qty);t[2]+=used(l);t[3]+=left(l);t[4]+=Number(l.price);t[5]+=val(l);by.set(k,t);
+  }
+  const r=n=>Math.round(n*100)/100, total=[...by.values()].map(t=>[t[0],...t.slice(1).map(r)]);
+  const sum=i=>r(total.reduce((a,t)=>a+t[i],0));
+  add('Tổng hợp',[['Nguyên liệu','Tổng nhập (g)','Tổng xuất (g)','Còn lại (g)','Tổng tiền nhập (₫)','Tiền hàng còn lại (₫)'],...total,['Tổng cộng',sum(1),sum(2),sum(3),sum(4),sum(5)]]);
+  add('Nhập kho',[['Nguyên liệu','Ngày nhập','Số lượng nhập (g)','Giá tiền (₫)','Đã xuất (g)','Còn lại (g)','Tiền hàng còn lại (₫)'],...sorted.map(l=>[l.name,day(l.date),Number(l.qty),Number(l.price),used(l),left(l),val(l)])]);
+  add('Xuất kho',[['Nguyên liệu','Ngày nhập của lô','Ngày xuất','Số lượng xuất (g)'],...sorted.flatMap(l=>(l.outs||[]).map(o=>({l,o}))).sort((a,b)=>a.o.date.localeCompare(b.o.date)).map(({l,o})=>[l.name,day(l.date),day(o.date),Number(o.qty)])]);
+  return XLSX.write(wb,{bookType:'xlsx',type:'array'});
+}
+$('#xl').hidden=!window.XLSX;
+$('#xl').onclick=()=>{
+  if(!lots.length)return say('Kho đang trống, chưa có gì để xuất.');
+  const url=URL.createObjectURL(new Blob([workbook()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  const a=document.createElement('a');a.href=url;a.download=`theo-doi-kho-${today}.xlsx`;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);say('');
+};
+render();
+</script>
+</body>
+</html>
