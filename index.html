@@ -574,5 +574,19 @@ hints=function(){
   if(x.l&&x.tong>0)$('nh').textContent='Thành tiền: '+fm(x.tong)+' đ';
 };
 </script>
+<script>
+function conLai(e,ev){
+  var id=e.k==='in'?e.l.itemId:e.g[0].itemId, s=0;
+  for(var j=ev.indexOf(e);j<ev.length;j++){
+    var x=ev[j];
+    if(x.k==='in'){if(x.l.itemId===id)s+=x.l.qty}
+    else if(x.g[0].itemId===id)s-=sumOut(x.g).q;
+  }
+  return fq(Math.round(s*1000)/1000);
+}
+vLog=eval('('+vLog.toString()
+  .replace('fq(l.remain)','conLai(e,ev)')
+  .replace('<td class="r mute">—</td>',"<td class=\"r\">'+conLai(e,ev)+' '+esc(i.unit)+'</td>")+')');
+</script>
 </body>
 </html>
