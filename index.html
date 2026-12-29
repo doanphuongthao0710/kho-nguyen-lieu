@@ -511,5 +511,19 @@ document.addEventListener('change',function(e){
   if(e.target.id==='xn'){xn=+e.target.value;paint()}
 });
 </script>
+<script>
+var xni=10;
+function xPickIn(){
+  return '10 20 0'.split(' ').map(function(v){
+    return '<option value="'+v+'"'+(+v===xni?' selected':'')+'>'+(v==='0'?'Tất cả lần nhập':v+' lần nhập gần nhất')+'</option>';
+  }).join('');
+}
+vIn=eval('('+vIn.toString()
+  .replace('.slice(0,10)','.slice(0,xni||1e9)')
+  .replace('10 lần nhập gần nhất',"<select id=\"xni\" style=\"width:auto\">'+xPickIn()+'</select>")+')');
+document.addEventListener('change',function(e){
+  if(e.target.id==='xni'){xni=+e.target.value;paint()}
+});
+</script>
 </body>
 </html>
