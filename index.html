@@ -485,5 +485,17 @@ async function start(){try{await pull();render()}catch(e){toast('Không đọc �
   if(r.error)return toast('Sai email hoặc mật khẩu.',1);d.remove();start()}})();
 render();
 </script>
+<style>
+#mt2, button[onclick="upOld()"]{display:none !important}
+aside h1{display:flex !important; align-items:center; justify-content:space-between; gap:12px}
+aside h1 .ham{width:auto; margin:0; padding:4px 8px; border:0; background:none; color:var(--ink); font-size:26px; line-height:1; cursor:pointer}
+@media (max-width:820px){
+  aside{flex-wrap:wrap}
+  aside h1{width:100%; margin:0 0 6px; padding:0 8px}
+}
+</style>
+<script>
+document.querySelector('aside h1').insertAdjacentHTML('beforeend','<button class="ham" data-act="mt" aria-label="Ẩn menu">☰</button>');
+</script>
 </body>
 </html>
