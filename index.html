@@ -526,5 +526,53 @@ document.addEventListener('change',function(e){
 });
 </script>
 <script src="nhanxet.js"></script>
+<script>
+vIn=eval('('+vIn.toString()
+  .replace('Tổng tiền nhập (đ)','Giá tiền cho 1 kg (đ)')
+  .replace('Ví dụ: 1.500.000','Ví dụ: 75.000')+')');
+
+function nhapKg(){
+  var sv=$('ni').value,
+      it=sv==='__new'?{name:$('nn').value,unit:$('nu').value.trim()}:item(sv),
+      q=parseFloat($('nq').value), gia=pv('nt'), k=it?kgPer(it):0;
+  return {it:it,k:k,q:q,gia:gia,tong:Math.round(q*(k||1)*gia)};
+}
+var hintsCu=hints;
+hints=function(){
+  hintsCu();
+  if(!$('nh'))return;
+  var x=nhapKg();
+  $('nh').textContent=x.tong>0?'Thành tiền: '+fm(x.tong)+' đ'+(x.k?'':' (đơn vị này chưa quy ra kg, giá đang tính cho 1 '+x.it.unit+')'):'';
+};
+var doInCu=doIn;
+doIn=function(){
+  var x=nhapKg();
+  if(x.tong>0)$('nt').value=String(x.tong);
+  doInCu();
+};
+</script>
+<script>
+function lit(u){
+  u=String(u||'').trim().toLowerCase();
+  if(u==='ml')return 0.001;
+  if(u==='l'||u==='lít'||u==='lit')return 1;
+  return 0;
+}
+var nhapKgCu=nhapKg;
+nhapKg=function(){
+  var x=nhapKgCu();
+  x.l=x.it?lit(x.it.unit):0;
+  if(x.l)x.tong=Math.round(x.q*x.l*x.gia);
+  return x;
+};
+var hintsKg=hints;
+hints=function(){
+  hintsKg();
+  if(!$('nt'))return;
+  var x=nhapKg();
+  $('nt').previousElementSibling.textContent='Giá tiền cho 1 '+(x.l?'lít':'kg')+' (đ)';
+  if(x.l&&x.tong>0)$('nh').textContent='Thành tiền: '+fm(x.tong)+' đ';
+};
+</script>
 </body>
 </html>
