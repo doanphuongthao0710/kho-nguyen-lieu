@@ -439,8 +439,8 @@ document.addEventListener('change',function(e){
  if(e.target.id==='sn'){var pp=product(e.target.value);if(pp&&$('sp'))$('sp').value=pp.price?vn(String(pp.price)):''}
  hints()});
 /* ĐIỀN 2 DÒNG NÀY (lấy trong Supabase) */
-var SB_URL='DIEN_PROJECT_URL';
-var SB_KEY='DIEN_PUBLISHABLE_HOAC_ANON_KEY';
+var SB_URL='https://iqbyuhmpzozcolmtqrvh.supabase.co';
+var SB_KEY='sb_publishable_Vh1tzw_ochmb1rljl2B1Vg_VfKa-byh';
 var sb=null,ver=null,busy=false,KINDS=['items','lots','outs','sales','products'];
 function apply(o){KINDS.forEach(function(k){S[k]=(o&&o[k])||[]})}
 function paint(){var keep={};document.querySelectorAll('#v input[id],#v select[id]').forEach(function(e){keep[e.id]=e.value});
