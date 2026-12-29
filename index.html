@@ -497,5 +497,19 @@ aside h1 .ham{width:auto; margin:0; padding:4px 8px; border:0; background:none; 
 <script>
 document.querySelector('aside h1').insertAdjacentHTML('beforeend','<button class="ham" data-act="mt" aria-label="Ẩn menu">☰</button>');
 </script>
+<script>
+var xn=10;
+function xPick(){
+  return '10 20 0'.split(' ').map(function(v){
+    return '<option value="'+v+'"'+(+v===xn?' selected':'')+'>'+(v==='0'?'Tất cả lần xuất':v+' lần xuất gần nhất')+'</option>';
+  }).join('');
+}
+vOut=eval('('+vOut.toString()
+  .replace('.slice(0,10)','.slice(0,xn||1e9)')
+  .replace('10 lần xuất gần nhất',"<select id=\"xn\" style=\"width:auto\">'+xPick()+'</select>")+')');
+document.addEventListener('change',function(e){
+  if(e.target.id==='xn'){xn=+e.target.value;paint()}
+});
+</script>
 </body>
 </html>
