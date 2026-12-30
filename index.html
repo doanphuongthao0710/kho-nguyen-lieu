@@ -589,5 +589,18 @@ vLog=eval('('+vLog.toString()
   .replace('<td class="r mute">—</td>',"<td class=\"r\">'+conLai(e,ev)+' '+esc(i.unit)+'</td>")+')');
 </script>
 <script src="quydoi.js"></script>
+<script>
+(function(){
+  var renderCu=render;
+  render=function(){
+    renderCu();
+    try{sessionStorage.setItem('kho_trang',tab)}catch(e){}
+  };
+  try{
+    var t=sessionStorage.getItem('kho_trang');
+    if(['stock','in','out','prod','sale','pl','log'].indexOf(t)>=0){tab=t;render()}
+  }catch(e){}
+})();
+</script>
 </body>
 </html>
