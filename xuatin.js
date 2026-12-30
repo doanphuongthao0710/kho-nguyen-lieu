@@ -8,6 +8,9 @@ function phieu(){
   a.forEach(function(x){if(!m[x.itemId]){var i=item(x.itemId)||{name:'?',unit:''};rows.push(m[x.itemId]={ten:i.name,dv:i.unit,q:0,tien:0})}
    m[x.itemId].q+=x.qty;m[x.itemId].tien+=x.amount});
   rows.forEach(function(r){r.q=Math.round(r.q*1000)/1000;r.tien=Math.round(r.tien)});
+  if(!o.mon&&!s){
+   if(rows.length===1){ten=rows[0].ten;sl=fq(rows[0].q)+' '+rows[0].dv}
+   else ten='Xuất kho ('+rows.length+' nguyên liệu)'}
   return {t:t,ngay:fd(o.date),ten:ten,sl:sl,rows:rows,tong:rows.reduce(function(s,r){return s+r.tien},0)}});
 }
 function chon(){var v=document.getElementById('ip').value;return phieu().filter(function(p){return p.t===v})[0]}
@@ -29,7 +32,7 @@ var cu=vOut;
 vOut=function(){
  var a=phieu();if(!a.length)return cu();
  return cu()+'<div class="card"><h2>In phiếu xuất</h2><label>Chọn lần xuất</label><select id="ip">'
-  +a.slice(0,50).map(function(p){return '<option value="'+p.t+'">'+p.ngay+' · '+esc(p.ten)+(p.sl?' × '+p.sl:'')+'</option>'}).join('')
+  +a.slice(0,50).map(function(p){return '<option value="'+p.t+'">'+p.ngay+' - '+esc(p.ten)+(p.sl?' - '+esc(p.sl):'')+'</option>'}).join('')
   +'</select><button type="button" class="btn" id="ipin">In phiếu</button><button type="button" class="btn" id="ipxl">Xuất Excel phiếu này</button></div>';
 };
 var st=document.createElement('style');
