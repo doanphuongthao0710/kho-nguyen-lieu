@@ -1,6 +1,6 @@
 (function(){
 var st=document.createElement('style');
-st.textContent='tr.sap-het>td{background:rgba(255,204,0,.28)!important}tr.da-het>td{background:rgba(255,59,48,.24)!important}';
+st.textContent='tr.sap-het>td{background:rgba(255,204,0,.28)!important}tr.da-het>td{background:rgba(255,59,48,.24)!important}tr.sap-het .tag,tr.da-het .tag{display:none}';
 document.head.appendChild(st);
 function gan(){
  document.querySelectorAll('#v table').forEach(function(t){
