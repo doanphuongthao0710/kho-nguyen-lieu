@@ -23,7 +23,7 @@ hints=function(){h0();
 function cap(){
  var b=el('dbox');if(!b)return;var on=laDao();
  b.style.display=on?'':'none';el('nq').readOnly=on;
- if(on){if(!el('ds').value)el('ds').value=nho(el('dl').value);var d=so();el('nq').value=d.tong||''}
+ if(on){if(!el('ds').dataset.dien){el('ds').dataset.dien=1;if(!el('ds').value)el('ds').value=nho(el('dl').value)}var d=so();el('nq').value=d.tong||''}
  hints();
 }
 var cu=vIn;
